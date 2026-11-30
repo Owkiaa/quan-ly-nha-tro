@@ -75,7 +75,7 @@ class HoaDonServiceTest {
 
         HoaDon saved = hoaDonService.taoHoaDon(validDto());
 
-        assertEquals("HD-112026-P102", saved.getMaHoaDon());
+        assertEquals("HDON-202611-01", saved.getMaHoaDon());
         assertEquals(new BigDecimal("175000"), saved.getTienDien());
         assertEquals(new BigDecimal("100000"), saved.getTienNuoc());
         assertEquals(new BigDecimal("3175000"), saved.getTongTien());
