@@ -24,8 +24,10 @@
             </a>
         </div>
 
-        <div class="card-custom overflow-hidden" style="max-width: 780px;">
-            <div class="table-responsive">
+        <div class="row g-4 align-items-start">
+            <div th:class="${invoice.trangThai == 'CHUA_THANH_TOAN'} ? 'col-lg-8' : 'col-12'">
+                <div class="card-custom overflow-hidden" th:style="${invoice.trangThai != 'CHUA_THANH_TOAN'} ? 'max-width: 780px;' : ''">
+                    <div class="table-responsive">
                 <table class="table table-custom align-middle mb-0">
                     <thead>
                     <tr>
@@ -83,6 +85,36 @@
                     <dt>Ngày thanh toán</dt>
                     <dd class="font-mono" th:text="${invoice.ngayThanhToan != null} ? ${#temporals.format(invoice.ngayThanhToan, 'dd/MM/yyyy')} : 'Chưa thanh toán'">02/10/2026</dd>
                 </dl>
+            </div>
+
+                </div>
+            </div>
+
+            <!-- Khung QR thanh toán bên phải khi hóa đơn chưa thanh toán -->
+            <div th:if="${invoice.trangThai == 'CHUA_THANH_TOAN'}" class="col-lg-4 no-print">
+                <div class="card-custom p-4 text-center">
+                    <h2 class="h6 fw-bold mb-3">
+                        <i class="fa-solid fa-qrcode text-primary me-1"></i> Quét mã QR để thanh toán
+                    </h2>
+                    <div class="p-2 bg-white border rounded-3 d-inline-block shadow-sm mb-3">
+                        <img th:src="@{/images/qr-thanh-toan.jpg}" alt="Mã QR thanh toán hóa đơn"
+                             style="width: 100%; max-width: 280px; height: auto; object-fit: contain;" class="d-block rounded-2">
+                    </div>
+                    <div class="small text-muted mb-3">
+                        Số tiền: <strong class="font-mono text-danger fs-6" th:text="${#numbers.formatDecimal(invoice.tongTien, 0, 'POINT', 0, 'COMMA')} + ' đ'">3.140.000 đ</strong>
+                    </div>
+                    <div class="text-start">
+                        <label class="form-label small text-muted mb-1">Nội dung chuyển khoản:</label>
+                        <div class="input-group input-group-sm">
+                            <input type="text" id="transferContentInput" class="form-control font-mono fw-semibold bg-white"
+                                   th:value="${invoice.hopDong != null and invoice.hopDong.phongTro != null ? (invoice.maHoaDon + '_' + invoice.hopDong.phongTro.maPhong) : invoice.maHoaDon}" readonly>
+                            <button class="btn btn-outline-secondary" type="button"
+                                    onclick="navigator.clipboard.writeText(document.getElementById('transferContentInput').value); this.innerHTML='<i class=\'fa-solid fa-check text-success\'></i>';">
+                                <i class="fa-regular fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
