@@ -53,4 +53,6 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
     java.math.BigDecimal sumNoTheoThang(@Param("thangNam") String thangNam);
 
     long countByTrangThai(String trangThai);
+
+    long countByThangNam(String thangNam);
 }
