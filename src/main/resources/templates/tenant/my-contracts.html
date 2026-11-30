@@ -27,6 +27,7 @@
                         <th scope="col">Tiền đặt cọc (đ)</th>
                         <th scope="col">Chu kỳ thanh toán</th>
                         <th scope="col">Trạng thái</th>
+                        <th scope="col" class="text-end">Thao tác</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -44,9 +45,17 @@
                         <td class="font-mono text-nowrap" th:text="${#numbers.formatDecimal(h.tienDatCoc, 0, 'POINT', 0, 'COMMA')} + ' đ'">2.800.000 đ</td>
                         <td th:text="${h.chuKyThanhToan + ' tháng/lần'}">1 tháng/lần</td>
                         <td><th:block th:replace="~{components :: statusBadge(${h.trangThai})}"></th:block></td>
+                        <td class="text-end text-nowrap">
+                            <a th:href="@{'/hop-dong/' + ${h.id}}" class="btn btn-sm btn-outline-secondary" title="Xem chi tiết &amp; xác thực SHA-256">
+                                <i class="fa-regular fa-eye"></i> Xem
+                            </a>
+                            <a th:href="@{'/hop-dong/' + ${h.id} + '/xem-truoc'}" class="btn btn-sm btn-outline-primary ms-1" title="Xem văn bản A4 &amp; Tải PDF">
+                                <i class="fa-solid fa-file-pdf"></i> PDF
+                            </a>
+                        </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(contracts)}">
-                        <td colspan="7" class="text-center text-muted py-5">
+                        <td colspan="8" class="text-center text-muted py-5">
                             Bạn chưa có hợp đồng nào. Xem <a th:href="@{/tenant/rooms}">các phòng đang trống</a> và liên hệ quản lý để thuê phòng.
                         </td>
                     </tr>

@@ -22,6 +22,8 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import com.nhatro.config.AuthInterceptor;
 import com.nhatro.util.ContractHashUtil;
 
 import java.math.BigDecimal;
@@ -246,40 +248,47 @@ public class HopDongController {
 
     /**
      * Xem thông tin chi tiết một hợp đồng thuê phòng, bao gồm chứng thư và mã băm toàn vẹn SHA-256.
+     * Khách thuê (TENANT) chỉ được phép xem hợp đồng đứng tên mình (read-only).
      */
     @GetMapping("/{id}")
     public String xemChiTiet(@PathVariable Integer id,
                              @RequestParam(required = false) String check,
                              HttpServletRequest request,
+                             HttpSession session,
                              Model model, RedirectAttributes redirectAttributes) {
-        return hopDongService.timTheoId(id)
-                .map(hd -> {
-                    String hash = hopDongService.tinhMaBamToanVen(hd);
-                    String scheme = request.getScheme();
-                    String serverName = request.getServerName();
-                    int serverPort = request.getServerPort();
-                    String contextPath = request.getContextPath();
-                    String portStr = (("http".equals(scheme) && serverPort == 80) || ("https".equals(scheme) && serverPort == 443)) ? "" : ":" + serverPort;
-                    String baseUrl = scheme + "://" + serverName + portStr + contextPath;
+        Optional<HopDong> opt = hopDongService.timTheoId(id);
+        if (opt.isEmpty()) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Không tìm thấy hợp đồng với ID: " + id);
+            return isTenant(session) ? "redirect:/tenant/contracts" : "redirect:/hop-dong";
+        }
 
-                    String linkXacThuc = baseUrl + "/hop-dong/xac-thuc/" + hd.getMaHopDong();
-                    String qrUrl = ContractHashUtil.buildQrCodeUrl(linkXacThuc);
+        HopDong hd = opt.get();
+        if (!canTenantViewContract(session, hd)) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Bạn không có quyền xem hợp đồng của khách thuê khác.");
+            return "redirect:/tenant/contracts";
+        }
 
-                    model.addAttribute("hopDong", hd);
-                    model.addAttribute("maBamToanVen", hash);
-                    model.addAttribute("linkXacThuc", linkXacThuc);
-                    model.addAttribute("qrCodeUrl", qrUrl);
-                    model.addAttribute("activeMenu", "hop-dong");
+        String hash = hopDongService.tinhMaBamToanVen(hd);
+        String scheme = request.getScheme();
+        String serverName = request.getServerName();
+        int serverPort = request.getServerPort();
+        String contextPath = request.getContextPath();
+        String portStr = (("http".equals(scheme) && serverPort == 80) || ("https".equals(scheme) && serverPort == 443)) ? "" : ":" + serverPort;
+        String baseUrl = scheme + "://" + serverName + portStr + contextPath;
 
-                    if ("true".equalsIgnoreCase(check)) {
-                        model.addAttribute("daKiemTraToanVen", true);
-                    }
-                    return "hop-dong/detail";
-                })
-                .orElseGet(() -> {
-                    redirectAttributes.addFlashAttribute("errorMessage", "Không tìm thấy hợp đồng với ID: " + id);
-                    return "redirect:/hop-dong";
-                });
+        String linkXacThuc = baseUrl + "/hop-dong/xac-thuc/" + hd.getMaHopDong();
+        String qrUrl = ContractHashUtil.buildQrCodeUrl(linkXacThuc);
+
+        model.addAttribute("hopDong", hd);
+        model.addAttribute("maBamToanVen", hash);
+        model.addAttribute("linkXacThuc", linkXacThuc);
+        model.addAttribute("qrCodeUrl", qrUrl);
+        model.addAttribute("activeMenu", isTenant(session) ? "tenant-contracts" : "hop-dong");
+
+        if ("true".equalsIgnoreCase(check)) {
+            model.addAttribute("daKiemTraToanVen", true);
+        }
+        return "hop-dong/detail";
     }
 
     /**
@@ -318,35 +327,59 @@ public class HopDongController {
 
     /**
      * Xem trước văn bản hợp đồng chuẩn khổ A4 kèm chức năng xuất file PDF.
+     * Khách thuê (TENANT) chỉ được xem hợp đồng của chính mình.
      */
     @GetMapping("/{id}/xem-truoc")
     public String xemTruocHopDong(@PathVariable Integer id,
                                   HttpServletRequest request,
+                                  HttpSession session,
                                   Model model,
                                   RedirectAttributes redirectAttributes) {
-        return hopDongService.timTheoId(id)
-                .map(hd -> {
-                    String hash = hopDongService.tinhMaBamToanVen(hd);
-                    String scheme = request.getScheme();
-                    String serverName = request.getServerName();
-                    int serverPort = request.getServerPort();
-                    String contextPath = request.getContextPath();
-                    String portStr = (("http".equals(scheme) && serverPort == 80) || ("https".equals(scheme) && serverPort == 443)) ? "" : ":" + serverPort;
-                    String baseUrl = scheme + "://" + serverName + portStr + contextPath;
+        Optional<HopDong> opt = hopDongService.timTheoId(id);
+        if (opt.isEmpty()) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Không tìm thấy hợp đồng với ID: " + id);
+            return isTenant(session) ? "redirect:/tenant/contracts" : "redirect:/hop-dong";
+        }
 
-                    String linkXacThuc = baseUrl + "/hop-dong/xac-thuc/" + hd.getMaHopDong();
-                    String qrUrl = ContractHashUtil.buildQrCodeUrl(linkXacThuc);
+        HopDong hd = opt.get();
+        if (!canTenantViewContract(session, hd)) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Bạn không có quyền xem hợp đồng của khách thuê khác.");
+            return "redirect:/tenant/contracts";
+        }
 
-                    model.addAttribute("hopDong", hd);
-                    model.addAttribute("maBamToanVen", hash);
-                    model.addAttribute("linkXacThuc", linkXacThuc);
-                    model.addAttribute("qrCodeUrl", qrUrl);
-                    return "hop-dong/preview";
-                })
-                .orElseGet(() -> {
-                    redirectAttributes.addFlashAttribute("errorMessage", "Không tìm thấy hợp đồng với ID: " + id);
-                    return "redirect:/hop-dong";
-                });
+        String hash = hopDongService.tinhMaBamToanVen(hd);
+        String scheme = request.getScheme();
+        String serverName = request.getServerName();
+        int serverPort = request.getServerPort();
+        String contextPath = request.getContextPath();
+        String portStr = (("http".equals(scheme) && serverPort == 80) || ("https".equals(scheme) && serverPort == 443)) ? "" : ":" + serverPort;
+        String baseUrl = scheme + "://" + serverName + portStr + contextPath;
+
+        String linkXacThuc = baseUrl + "/hop-dong/xac-thuc/" + hd.getMaHopDong();
+        String qrUrl = ContractHashUtil.buildQrCodeUrl(linkXacThuc);
+
+        model.addAttribute("hopDong", hd);
+        model.addAttribute("maBamToanVen", hash);
+        model.addAttribute("linkXacThuc", linkXacThuc);
+        model.addAttribute("qrCodeUrl", qrUrl);
+        return "hop-dong/preview";
+    }
+
+    private boolean isTenant(HttpSession session) {
+        if (session == null) return false;
+        Object role = session.getAttribute(AuthInterceptor.SESSION_ROLE);
+        return role != null && "TENANT".equalsIgnoreCase(String.valueOf(role));
+    }
+
+    private boolean canTenantViewContract(HttpSession session, HopDong hd) {
+        if (!isTenant(session)) {
+            return true;
+        }
+        Object khachIdObj = session.getAttribute(AuthInterceptor.SESSION_KHACH_ID);
+        if (khachIdObj == null || hd.getKhachThue() == null || hd.getKhachThue().getId() == null) {
+            return false;
+        }
+        return Integer.valueOf(String.valueOf(khachIdObj)).equals(hd.getKhachThue().getId());
     }
 
     /**
