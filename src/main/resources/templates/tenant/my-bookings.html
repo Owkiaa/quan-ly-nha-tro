@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('Giữ chỗ của tôi')}"></head>
+<body>
+<th:block th:replace="~{components :: styles}"></th:block>
+<nav th:replace="~{layout/fragments :: navbar('tenant-bookings')}"></nav>
+
+<main class="main-container">
+    <div class="container-xl">
+        <div th:replace="~{layout/fragments :: alerts}"></div>
+        <div th:replace="~{components :: tenantTabs('bookings')}"></div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+                <h1 class="h3 fw-bold mb-1">Phiếu giữ chỗ của tôi</h1>
+                <p class="text-muted small mb-0">Theo dõi các phòng bạn đã đặt giữ chỗ, thời gian còn lại trước khi hết hạn và quản lý hủy giữ chỗ.</p>
+            </div>
+            <a class="btn btn-primary btn-sm px-3 shadow-sm" th:href="@{/tenant/rooms}">
+                <i class="fa-solid fa-plus me-1"></i> Tìm &amp; đặt thêm phòng
+            </a>
+        </div>
+
+        <div th:if="${#lists.isEmpty(bookings)}" class="card card-custom p-5 text-center text-muted">
+            <i class="fa-solid fa-bookmark fs-1 text-primary opacity-50 mb-3"></i>
+            <h5 class="fw-bold text-dark">Bạn chưa có phiếu giữ chỗ nào</h5>
+            <p class="small mb-3">Hãy xem danh sách phòng trống và bấm <strong>Đặt giữ chỗ</strong> để khóa phòng bạn ưng ý.</p>
+            <div>
+                <a th:href="@{/tenant/rooms}" class="btn btn-primary btn-sm px-4">
+                    <i class="fa-solid fa-magnifying-glass-location me-1"></i> Khám phá phòng trống
+                </a>
+            </div>
+        </div>
+
+        <div th:if="${!#lists.isEmpty(bookings)}" class="card card-custom overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Phòng</th>
+                        <th>Giá thuê</th>
+                        <th>Ngày đặt</th>
+                        <th>Hạn giữ chỗ</th>
+                        <th>Trạng thái</th>
+                        <th class="pe-4 text-end">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="b : ${bookings}">
+                        <td class="ps-4">
+                            <div class="fw-bold text-dark" th:text="${b.phongTro.tenPhong}">Phòng 101</div>
+                            <div class="small text-muted font-mono" th:text="${b.phongTro.maPhong}">P101</div>
+                        </td>
+                        <td class="font-mono fw-semibold text-primary"
+                            th:text="${#numbers.formatDecimal(b.phongTro.giaThue, 0, 'POINT', 0, 'COMMA')} + ' đ'">2.200.000 đ</td>
+                        <td class="small text-muted font-mono"
+                            th:text="${#temporals.format(b.ngayDat, 'dd/MM/yyyy HH:mm')}">30/11/2026 09:00</td>
+                        <td>
+                            <div class="small font-mono fw-semibold"
+                                 th:text="${#temporals.format(b.hanGiuCho, 'dd/MM/yyyy HH:mm')}">01/12/2026 09:00</div>
+                            <span th:if="${b.trangThai == 'DANG_GIU'}"
+                                  class="badge bg-info-subtle text-info-emphasis border border-info-subtle mt-1 font-mono tenant-booking-countdown"
+                                  th:attr="data-han=${#temporals.format(b.hanGiuCho, 'yyyy-MM-dd''T''HH:mm:ss')}">
+                                Đang tính...
+                            </span>
+                        </td>
+                        <td>
+                            <span th:if="${b.trangThai == 'DANG_GIU'}" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1">
+                                <i class="fa-solid fa-clock me-1"></i> Đang giữ chỗ
+                            </span>
+                            <span th:if="${b.trangThai == 'DA_CHUYEN_HOP_DONG'}" class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-2 py-1">
+                                <i class="fa-solid fa-file-signature me-1"></i> Đã ký hợp đồng
+                            </span>
+                            <span th:if="${b.trangThai == 'HET_HAN'}" class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle px-2 py-1">
+                                <i class="fa-solid fa-ban me-1"></i> Đã hủy / Hết hạn
+                            </span>
+                        </td>
+                        <td class="pe-4 text-end">
+                            <div class="d-inline-flex gap-2">
+                                <a th:href="@{/tenant/rooms/{id}(id=${b.phongTro.id})}" class="btn btn-outline-secondary btn-sm">
+                                    <i class="fa-solid fa-eye"></i>
+                                </a>
+                                <form th:if="${b.trangThai == 'DANG_GIU'}"
+                                      th:action="@{/tenant/bookings/{id}/cancel(id=${b.id})}"
+                                      method="post"
+                                      onsubmit="return confirm('Bạn chắc chắn muốn hủy giữ chỗ phòng này?');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                        <i class="fa-solid fa-xmark me-1"></i> Hủy giữ chỗ
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<th:block th:replace="~{layout/fragments :: scripts}"></th:block>
+<script>
+    (function () {
+        function pad(n) { return String(n).padStart(2, '0'); }
+        function refreshCountdowns() {
+            const now = Date.now();
+            document.querySelectorAll('.tenant-booking-countdown').forEach(el => {
+                const target = new Date(el.getAttribute('data-han')).getTime();
+                const diff = target - now;
+                if (isNaN(target)) return;
+                if (diff <= 0) {
+                    el.textContent = 'Đã hết hạn';
+                    el.className = 'badge bg-danger-subtle text-danger border border-danger-subtle mt-1 font-mono tenant-booking-countdown';
+                    return;
+                }
+                const totalSec = Math.floor(diff / 1000);
+                const h = Math.floor(totalSec / 3600);
+                const m = Math.floor((totalSec % 3600) / 60);
+                const s = totalSec % 60;
+                el.textContent = `Còn ${h}g ${pad(m)}p ${pad(s)}s`;
+                if (h < 2) {
+                    el.className = 'badge bg-danger-subtle text-danger border border-danger-subtle mt-1 font-mono tenant-booking-countdown';
+                }
+            });
+        }
+        refreshCountdowns();
+        setInterval(refreshCountdowns, 1000);
+    })();
+</script>
+</body>
+</html>

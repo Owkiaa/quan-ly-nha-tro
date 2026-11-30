@@ -1011,6 +1011,14 @@
                                 </a>
                             </li>
                             <li>
+                                <a th:href="@{/tenant/bookings}" th:classappend="${activeMenu == 'tenant-bookings'} ? 'active' : ''" class="sidebar-link">
+                                    <span class="sidebar-link-content">
+                                        <i class="fa-solid fa-bookmark"></i>
+                                        <span>Giữ chỗ của tôi</span>
+                                    </span>
+                                </a>
+                            </li>
+                            <li>
                                 <a th:href="@{/tenant/contracts}" th:classappend="${activeMenu == 'tenant-contracts'} ? 'active' : ''" class="sidebar-link">
                                     <span class="sidebar-link-content">
                                         <i class="fa-solid fa-file-signature"></i>
@@ -1098,6 +1106,7 @@
                         <th:block th:case="'dashboard'">Thống Kê Doanh Thu</th:block>
                         <th:block th:case="'tai-khoan'">Quản Lý Tài Khoản</th:block>
                         <th:block th:case="'tenant-rooms'">Tìm Phòng Trống</th:block>
+                        <th:block th:case="'tenant-bookings'">Giữ Chỗ Của Tôi</th:block>
                         <th:block th:case="'tenant-contracts'">Hợp Đồng Của Tôi</th:block>
                         <th:block th:case="'tenant-invoices'">Hóa Đơn Của Tôi</th:block>
                         <th:block th:case="'tenant-incidents'">Báo Sự Cố</th:block>
