@@ -47,9 +47,16 @@
                         <dt>Mô tả</dt>
                         <dd th:text="${room.moTa != null and !#strings.isEmpty(room.moTa)} ? ${room.moTa} : '—'">Mô tả phòng</dd>
                     </dl>
-                    <div class="alert alert-primary py-2 px-3 small border-0 rounded-3 mt-4 mb-0" th:if="${room.trangThai == 'TRONG'}">
-                        <i class="fa-solid fa-circle-info me-1"></i>
-                        Phòng đang trống. Hãy liên hệ quản lý nhà trọ để đặt giữ chỗ hoặc xem phòng trực tiếp.
+                    <div class="mt-4 pt-3 border-top" th:if="${room.trangThai == 'TRONG'}" id="book">
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                            <div>
+                                <div class="fw-bold text-primary"><i class="fa-solid fa-bookmark me-1"></i> Đặt giữ chỗ trực tuyến</div>
+                                <div class="text-muted small">Khóa phòng ngay lập tức, tự động hết hạn nếu quá thời gian giữ chỗ.</div>
+                            </div>
+                            <button type="button" class="btn btn-primary px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#tenantBookModal">
+                                <i class="fa-solid fa-calendar-check me-1"></i> Đặt giữ chỗ ngay
+                            </button>
+                        </div>
                     </div>
                     <div class="text-muted small mt-4 mb-0" th:unless="${room.trangThai == 'TRONG'}">
                         Phòng này hiện chưa nhận thêm người thuê.
@@ -60,7 +67,86 @@
     </div>
 </main>
 
+<!-- Modal đặt giữ chỗ cho khách hàng -->
+<div class="modal fade" id="tenantBookModal" tabindex="-1" aria-hidden="true" th:if="${room.trangThai == 'TRONG'}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <form th:action="@{/tenant/rooms/{id}/book(id=${room.id})}" method="post">
+                <div class="modal-header border-bottom px-4 py-3">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fa-solid fa-bookmark text-primary me-2"></i>
+                        Đặt giữ chỗ phòng <span class="font-mono text-primary" th:text="${room.maPhong}">P101</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body px-4 py-3">
+                    <div class="alert alert-info py-2 px-3 small border-0 rounded-3 mb-3">
+                        <i class="fa-solid fa-shield-halved me-1"></i>
+                        Hệ thống áp dụng khóa đồng bộ 2 lớp khi xác nhận, đảm bảo không bị trùng người đặt cùng lúc.
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Họ và tên <span class="text-danger">*</span></label>
+                        <input type="text" name="hoTen" class="form-control" required
+                               th:value="${khachThue != null ? khachThue.hoTen : currentFullName}"
+                               placeholder="Nhập họ tên của bạn">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Số CCCD <span class="text-danger">*</span></label>
+                            <input type="text" name="cccd" class="form-control font-mono" required
+                                   th:value="${khachThue != null ? khachThue.cccd : ''}"
+                                   placeholder="12 số CCCD">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Số điện thoại <span class="text-danger">*</span></label>
+                            <input type="text" name="soDienThoai" class="form-control font-mono" required
+                                   th:value="${khachThue != null ? khachThue.soDienThoai : ''}"
+                                   placeholder="09xxxxxxxx">
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Email</label>
+                            <input type="email" name="email" class="form-control"
+                                   th:value="${khachThue != null ? khachThue.email : ''}"
+                                   placeholder="email@example.com">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Thời gian giữ chỗ</label>
+                            <select name="soGioGiuCho" class="form-select">
+                                <option value="12">12 giờ</option>
+                                <option value="24" selected>24 giờ (Mặc định)</option>
+                                <option value="48">48 giờ (2 ngày)</option>
+                                <option value="72">72 giờ (3 ngày)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-semibold">Ghi chú cho chủ trọ</label>
+                        <textarea name="ghiChu" class="form-control" rows="2"
+                                  placeholder="Ví dụ: Dự kiến qua xem phòng và ký hợp đồng vào ngày mai..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-4">
+                        <i class="fa-solid fa-check me-1"></i> Xác nhận đặt giữ chỗ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <footer th:replace="~{layout/fragments :: footer}"></footer>
 <th:block th:replace="~{layout/fragments :: scripts}"></th:block>
+<script>
+    if (window.location.hash === '#book') {
+        const modalEl = document.getElementById('tenantBookModal');
+        if (modalEl && typeof bootstrap !== 'undefined') {
+            new bootstrap.Modal(modalEl).show();
+        }
+    }
+</script>
 </body>
 </html>

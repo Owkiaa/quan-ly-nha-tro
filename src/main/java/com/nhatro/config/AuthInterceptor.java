@@ -55,7 +55,13 @@ public class AuthInterceptor implements HandlerInterceptor {
         }
 
         // Module Phòng trọ, Khách thuê, Đặt chỗ, Hợp đồng, Sự cố, Hóa đơn & Thống kê: ADMIN và STAFF
-        if ((path.startsWith("/phong-tro") || path.startsWith("/khach-thue")
+        // Riêng TENANT được phép xem (GET read-only) chi tiết & PDF hợp đồng của chính mình (/hop-dong/{id}, /hop-dong/{id}/xem-truoc)
+        boolean isTenantAllowedContractRead = "TENANT".equalsIgnoreCase(role)
+                && "GET".equalsIgnoreCase(request.getMethod())
+                && (path.matches("^/hop-dong/\\d+$") || path.matches("^/hop-dong/\\d+/xem-truoc$"));
+
+        if (!isTenantAllowedContractRead
+                && (path.startsWith("/phong-tro") || path.startsWith("/khach-thue")
                 || path.startsWith("/dat-cho") || path.startsWith("/hop-dong")
                 || path.startsWith("/yeu-cau-sua-chua") || path.startsWith("/hoa-don")
                 || path.startsWith("/dashboard") || path.startsWith("/thong-ke"))
@@ -85,6 +91,7 @@ public class AuthInterceptor implements HandlerInterceptor {
                path.equals("/login") ||
                path.equals("/logout") ||
                path.equals("/error") ||
+               path.equals("/hop-dong/xac-thuc") ||
                path.startsWith("/hop-dong/xac-thuc/") ||
                path.startsWith("/css/") ||
                path.startsWith("/js/") ||

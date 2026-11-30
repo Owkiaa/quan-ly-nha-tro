@@ -5,7 +5,12 @@ import com.nhatro.dto.IncidentForm;
 import com.nhatro.entity.DatCho;
 import com.nhatro.entity.HoaDon;
 import com.nhatro.entity.HopDong;
+import com.nhatro.entity.KhachThue;
 import com.nhatro.entity.PhongTro;
+import com.nhatro.exception.BusinessException;
+import com.nhatro.repository.DatChoRepository;
+import com.nhatro.repository.KhachThueRepository;
+import com.nhatro.service.DatChoService;
 import com.nhatro.service.TenantPortalService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.data.domain.Page;
@@ -48,9 +53,18 @@ public class TenantPortalController {
     private static final DateTimeFormatter GIO_PHUT = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
 
     private final TenantPortalService service;
+    private final DatChoService datChoService;
+    private final DatChoRepository datChoRepository;
+    private final KhachThueRepository khachThueRepository;
 
-    public TenantPortalController(TenantPortalService service) {
+    public TenantPortalController(TenantPortalService service,
+                                  DatChoService datChoService,
+                                  DatChoRepository datChoRepository,
+                                  KhachThueRepository khachThueRepository) {
         this.service = service;
+        this.datChoService = datChoService;
+        this.datChoRepository = datChoRepository;
+        this.khachThueRepository = khachThueRepository;
     }
 
     private Integer currentKhachId(HttpSession session) {
@@ -124,35 +138,65 @@ public class TenantPortalController {
             return "redirect:/tenant/rooms";
         }
         model.addAttribute("room", room.get());
+        Integer khachId = currentKhachId(session);
+        if (khachId != null) {
+            khachThueRepository.findById(khachId).ifPresent(k -> model.addAttribute("khachThue", k));
+        }
         return "tenant/room-detail";
     }
 
-    // ------------------------------------------------------------ Đặt giữ chỗ trực tuyến
+    // ------------------------------------------------------------ Đặt giữ chỗ (Khách hàng tự đặt)
 
-    /** Giữ chỗ phòng {id} cho khách đang đăng nhập (khachId lấy từ session, không nhận từ request). */
     @PostMapping("/rooms/{id}/book")
     public String bookRoom(@PathVariable Integer id,
-                           @RequestParam(required = false) Integer soGioGiuCho,
+                           @RequestParam(required = false) String hoTen,
+                           @RequestParam(required = false) String cccd,
+                           @RequestParam(required = false) String soDienThoai,
+                           @RequestParam(required = false) String email,
+                           @RequestParam(required = false, defaultValue = "24") Integer soGioGiuCho,
                            @RequestParam(required = false) String ghiChu,
                            HttpSession session, RedirectAttributes redirect) {
-        Integer khachId = currentKhachId(session);
-        if (khachId == null) {
-            return redirectMissingKhachProfile(session, redirect);
+        if (!isLoggedIn(session)) {
+            return "redirect:/login";
         }
+
+        Integer khachId = currentKhachId(session);
+        if (khachId != null) {
+            KhachThue khach = khachThueRepository.findById(khachId).orElse(null);
+            if (khach != null) {
+                if (hoTen == null || hoTen.trim().isEmpty()) hoTen = khach.getHoTen();
+                if (cccd == null || cccd.trim().isEmpty()) cccd = khach.getCccd();
+                if (soDienThoai == null || soDienThoai.trim().isEmpty()) soDienThoai = khach.getSoDienThoai();
+                if (email == null || email.trim().isEmpty()) email = khach.getEmail();
+            }
+        }
+
+        int hours = (soGioGiuCho != null && soGioGiuCho >= 1 && soGioGiuCho <= 72) ? soGioGiuCho : 24;
         try {
-            DatCho datCho = service.bookRoomForTenant(khachId, id, soGioGiuCho, ghiChu);
-            String han = (datCho != null && datCho.getHanGiuCho() != null)
-                    ? " Phiếu có hiệu lực đến " + datCho.getHanGiuCho().format(GIO_PHUT) + "."
-                    : "";
-            redirect.addFlashAttribute("successMessage", "Đã giữ chỗ phòng thành công." + han);
-            return "redirect:/tenant/rooms";
-        } catch (IllegalArgumentException | IllegalStateException ex) {
+            DatCho saved = datChoService.datChoPhong(id, hoTen, cccd, soDienThoai, email, ghiChu, hours);
+            if (khachId == null && "TENANT".equalsIgnoreCase(String.valueOf(session.getAttribute(AuthInterceptor.SESSION_ROLE)))) {
+                session.setAttribute(AuthInterceptor.SESSION_KHACH_ID, saved.getKhachThue().getId());
+            }
+            String hanStr = saved.getHanGiuCho().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+            redirect.addFlashAttribute("successMessage",
+                    "Đặt giữ chỗ phòng " + saved.getPhongTro().getMaPhong() + " thành công! Hạn giữ chỗ đến " + hanStr + ".");
+            return "redirect:/tenant/bookings";
+        } catch (BusinessException ex) {
             redirect.addFlashAttribute("errorMessage", ex.getMessage());
             return "redirect:/tenant/rooms/" + id;
         }
     }
 
-    /** Hủy phiếu giữ chỗ {id}; chỉ hủy được phiếu của chính khách đang đăng nhập. */
+    @GetMapping("/bookings")
+    public String bookings(HttpSession session, Model model, RedirectAttributes redirect) {
+        Integer khachId = currentKhachId(session);
+        if (khachId == null) {
+            return redirectMissingKhachProfile(session, redirect);
+        }
+        model.addAttribute("bookings", datChoRepository.findAllByKhachIdOrderByNgayDatDesc(khachId));
+        return "tenant/my-bookings";
+    }
+
     @PostMapping("/bookings/{id}/cancel")
     public String cancelBooking(@PathVariable Integer id, HttpSession session, RedirectAttributes redirect) {
         Integer khachId = currentKhachId(session);
@@ -160,12 +204,19 @@ public class TenantPortalController {
             return redirectMissingKhachProfile(session, redirect);
         }
         try {
-            service.cancelBookingByKhach(khachId, id);
-            redirect.addFlashAttribute("successMessage", "Đã hủy phiếu giữ chỗ.");
-        } catch (IllegalArgumentException | IllegalStateException ex) {
+            DatCho datCho = datChoRepository.findById(id)
+                    .orElseThrow(() -> new BusinessException("Không tìm thấy phiếu giữ chỗ."));
+            if (datCho.getKhachThue() == null || !khachId.equals(datCho.getKhachThue().getId())) {
+                redirect.addFlashAttribute("errorMessage", "Bạn không có quyền hủy phiếu giữ chỗ này.");
+                return "redirect:/tenant/bookings";
+            }
+            datChoService.huyDatCho(id, "Khách hàng tự hủy trên Cổng khách thuê");
+            redirect.addFlashAttribute("successMessage",
+                    "Đã hủy giữ chỗ phòng " + datCho.getPhongTro().getMaPhong() + ". Phòng đã mở lại cho người khác.");
+        } catch (BusinessException ex) {
             redirect.addFlashAttribute("errorMessage", ex.getMessage());
         }
-        return "redirect:/tenant/rooms";
+        return "redirect:/tenant/bookings";
     }
 
     // ------------------------------------------------------------ Hợp đồng

@@ -4,7 +4,7 @@
 <body>
 
     <!-- Top Navbar -->
-    <nav th:replace="~{layout/fragments :: navbar('hop-dong')}"></nav>
+    <nav th:replace="~{layout/fragments :: navbar(${activeMenu != null ? activeMenu : 'hop-dong'})}"></nav>
 
     <!-- Main Content -->
     <main class="main-container">
@@ -27,7 +27,7 @@
             <!-- Page Header -->
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
                 <div>
-                    <a th:href="@{/hop-dong}" class="text-decoration-none text-muted small d-inline-flex align-items-center gap-1 mb-1">
+                    <a th:href="${session.SESSION_ROLE == 'TENANT'} ? @{/tenant/contracts} : @{/hop-dong}" class="text-decoration-none text-muted small d-inline-flex align-items-center gap-1 mb-1">
                         <i class="fa-solid fa-arrow-left"></i>
                         <span>Quay lại danh sách</span>
                     </a>
@@ -45,7 +45,7 @@
                     </div>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
-                    <a th:if="${hopDong.trangThai == 'HIEU_LUC'}"
+                    <a th:if="${session.SESSION_ROLE != 'TENANT' and hopDong.trangThai == 'HIEU_LUC'}"
                        th:href="@{/hoa-don/tao-moi(hopDongId=${hopDong.id})}"
                        class="btn-quick px-3 py-2">
                         <i class="fa-solid fa-receipt"></i> Lập hóa đơn kỳ này
@@ -57,24 +57,25 @@
                         <i class="fa-solid fa-file-pdf"></i>
                         <span>Xem Trước &amp; Lưu PDF</span>
                     </a>
-                    <!-- Nút Gia hạn -->
-                    <button th:if="${hopDong.trangThai == 'HIEU_LUC' or hopDong.trangThai == 'HET_HAN'}"
+                    <!-- Nút Gia hạn (chỉ ADMIN/STAFF) -->
+                    <button th:if="${session.SESSION_ROLE != 'TENANT' and (hopDong.trangThai == 'HIEU_LUC' or hopDong.trangThai == 'HET_HAN')}"
                             type="button" class="btn btn-outline-primary btn-sm px-3 shadow-sm d-inline-flex align-items-center gap-2"
                             data-bs-toggle="modal" data-bs-target="#modalGiaHan">
                         <i class="fa-solid fa-calendar-plus"></i>
                         <span>Gia Hạn</span>
                     </button>
 
-                    <!-- Nút Thanh lý (chuyển sang màn hình Quyết toán tiền cọc) -->
-                    <a th:if="${hopDong.trangThai == 'HIEU_LUC' or hopDong.trangThai == 'HET_HAN'}"
+                    <!-- Nút Thanh lý (chỉ ADMIN/STAFF) -->
+                    <a th:if="${session.SESSION_ROLE != 'TENANT' and (hopDong.trangThai == 'HIEU_LUC' or hopDong.trangThai == 'HET_HAN')}"
                        th:href="@{'/hop-dong/' + ${hopDong.id} + '/thanh-ly'}"
                        class="btn btn-outline-warning btn-sm px-3 shadow-sm d-inline-flex align-items-center gap-2 text-dark">
                         <i class="fa-solid fa-handshake-slash"></i>
                         <span>Thanh Lý &amp; Quyết Toán</span>
                     </a>
 
-                    <!-- Nút Xóa -->
-                    <button type="button" class="btn btn-outline-danger btn-sm px-3 shadow-sm d-inline-flex align-items-center gap-2"
+                    <!-- Nút Xóa (chỉ ADMIN/STAFF) -->
+                    <button th:if="${session.SESSION_ROLE != 'TENANT'}"
+                            type="button" class="btn btn-outline-danger btn-sm px-3 shadow-sm d-inline-flex align-items-center gap-2"
                             data-bs-toggle="modal" data-bs-target="#modalXoaHopDong">
                         <i class="fa-regular fa-trash-can"></i>
                         <span>Xóa</span>

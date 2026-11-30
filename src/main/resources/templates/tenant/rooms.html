@@ -13,7 +13,7 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div>
                 <h1 class="h3 fw-bold mb-1">Phòng trống sẵn sàng</h1>
-                <p class="text-muted small mb-0">Khám phá các phòng đang trống. Chọn phòng phù hợp và liên hệ quản lý để đặt giữ chỗ hoặc xem phòng.</p>
+                <p class="text-muted small mb-0">Khám phá các phòng đang trống. Bạn có thể xem chi tiết và tự đặt giữ chỗ trực tuyến ngay.</p>
             </div>
             <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 font-mono"
                   th:text="${page.totalElements} + ' phòng trống'">0 phòng trống</span>
@@ -102,9 +102,12 @@
                             <span class="text-muted small text-truncate" th:if="${r.moTa != null and !#strings.isEmpty(r.moTa)}" th:text="${r.moTa}">Thoáng mát</span>
                         </div>
 
-                        <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
-                            <a th:href="@{/tenant/rooms/{id}(id=${r.id})}" class="btn btn-sm btn-primary w-100">
-                                <i class="fa-solid fa-eye me-1"></i> Xem chi tiết phòng
+                        <div class="mt-auto pt-2 border-top d-flex gap-2">
+                            <a th:href="@{/tenant/rooms/{id}(id=${r.id})}" class="btn btn-sm btn-outline-primary flex-grow-1">
+                                <i class="fa-solid fa-eye me-1"></i> Chi tiết
+                            </a>
+                            <a th:href="@{/tenant/rooms/{id}#book(id=${r.id})}" class="btn btn-sm btn-primary flex-grow-1">
+                                <i class="fa-solid fa-bookmark me-1"></i> Đặt giữ chỗ
                             </a>
                         </div>
                     </div>
