@@ -292,36 +292,59 @@ public class HopDongController {
     }
 
     /**
+     * Trang tra cứu & xác thực hợp đồng công khai (cho phép nhập mã hợp đồng và mã băm SHA-256 để đối soát).
+     */
+    @GetMapping("/xac-thuc")
+    public String trangTraCuuXacThuc(@RequestParam(required = false) String maHopDong,
+                                     @RequestParam(required = false) String hash,
+                                     HttpServletRequest request,
+                                     Model model) {
+        return xuLyTraCuuXacThuc(maHopDong, hash, request, model);
+    }
+
+    /**
      * Tra cứu công khai và chứng thực tính toàn vẹn của hợp đồng qua mã hợp đồng (quét từ mã QR).
      */
     @GetMapping("/xac-thuc/{maHopDong}")
     public String xacThucHopDong(@PathVariable String maHopDong,
+                                 @RequestParam(required = false) String hash,
                                  HttpServletRequest request,
                                  Model model) {
-        Optional<HopDong> opt = hopDongService.timTheoMaHopDong(maHopDong);
+        return xuLyTraCuuXacThuc(maHopDong, hash, request, model);
+    }
+
+    private String xuLyTraCuuXacThuc(String maHopDong, String hashInput,
+                                     HttpServletRequest request, Model model) {
+        String cleanCode = maHopDong != null ? maHopDong.trim() : "";
+        String cleanHash = hashInput != null ? hashInput.trim() : "";
+        model.addAttribute("maHopDongInput", cleanCode);
+        model.addAttribute("hashInput", cleanHash);
+
+        if (cleanCode.isEmpty()) {
+            model.addAttribute("daTraCuu", false);
+            return "hop-dong/xac-thuc";
+        }
+
+        model.addAttribute("daTraCuu", true);
+        Optional<HopDong> opt = hopDongService.timTheoMaHopDong(cleanCode);
         if (opt.isEmpty()) {
             model.addAttribute("timThay", false);
-            model.addAttribute("maHopDong", maHopDong);
+            model.addAttribute("maHopDong", cleanCode);
             return "hop-dong/xac-thuc";
         }
 
         HopDong hd = opt.get();
-        String hash = hopDongService.tinhMaBamToanVen(hd);
-        String scheme = request.getScheme();
-        String serverName = request.getServerName();
-        int serverPort = request.getServerPort();
-        String contextPath = request.getContextPath();
-        String portStr = (("http".equals(scheme) && serverPort == 80) || ("https".equals(scheme) && serverPort == 443)) ? "" : ":" + serverPort;
-        String baseUrl = scheme + "://" + serverName + portStr + contextPath;
-
-        String linkXacThuc = baseUrl + "/hop-dong/xac-thuc/" + hd.getMaHopDong();
-        String qrUrl = ContractHashUtil.buildQrCodeUrl(linkXacThuc);
+        String actualHash = hopDongService.tinhMaBamToanVen(hd);
+        boolean daNhapHash = !cleanHash.isEmpty();
+        boolean hashKhop = daNhapHash && ContractHashUtil.verifyContractHash(hd, cleanHash);
 
         model.addAttribute("timThay", true);
         model.addAttribute("hopDong", hd);
-        model.addAttribute("maBamToanVen", hash);
-        model.addAttribute("linkXacThuc", linkXacThuc);
-        model.addAttribute("qrCodeUrl", qrUrl);
+        model.addAttribute("tenKhachCheMo", ContractHashUtil.maskFullName(
+                hd.getKhachThue() != null ? hd.getKhachThue().getHoTen() : ""));
+        model.addAttribute("maBamCheMo", ContractHashUtil.maskHash(actualHash));
+        model.addAttribute("daNhapHash", daNhapHash);
+        model.addAttribute("hashKhop", hashKhop);
         return "hop-dong/xac-thuc";
     }
 

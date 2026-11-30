@@ -91,6 +91,7 @@ public class AuthInterceptor implements HandlerInterceptor {
                path.equals("/login") ||
                path.equals("/logout") ||
                path.equals("/error") ||
+               path.equals("/hop-dong/xac-thuc") ||
                path.startsWith("/hop-dong/xac-thuc/") ||
                path.startsWith("/css/") ||
                path.startsWith("/js/") ||

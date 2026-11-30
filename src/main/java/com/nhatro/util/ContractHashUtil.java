@@ -80,4 +80,42 @@ public class ContractHashUtil {
         return "https://api.qrserver.com/v1/create-qr-code/?size=180x180&data="
                 + URLEncoder.encode(targetUrl, StandardCharsets.UTF_8);
     }
+
+    /**
+     * Che mờ một phần họ tên khi hiển thị trên trang tra cứu công khai để bảo vệ thông tin cá nhân.
+     * Ví dụ: "Nguyễn Văn An" -> "Ng**** V** A*"
+     */
+    public static String maskFullName(String fullName) {
+        if (fullName == null || fullName.isBlank()) {
+            return "***";
+        }
+        String[] parts = fullName.trim().split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < parts.length; i++) {
+            String word = parts[i];
+            if (i > 0) sb.append(' ');
+            if (word.length() <= 1) {
+                sb.append('*');
+            } else if (word.length() == 2) {
+                sb.append(word.charAt(0)).append('*');
+            } else {
+                sb.append(word.charAt(0));
+                for (int j = 1; j < word.length() - 1; j++) {
+                    sb.append('*');
+                }
+                sb.append(word.charAt(word.length() - 1));
+            }
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Che phần giữa mã băm SHA-256 trên trang công khai (chỉ hiện 8 ký tự đầu và 6 ký tự cuối).
+     */
+    public static String maskHash(String hash) {
+        if (hash == null || hash.length() < 16) {
+            return "********";
+        }
+        return hash.substring(0, 8) + "..." + hash.substring(hash.length() - 6);
+    }
 }
