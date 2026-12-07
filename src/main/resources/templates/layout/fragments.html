@@ -1170,10 +1170,11 @@
         </div>
     </div>
 
-    <!-- PAGINATION FRAGMENT (Preserves trangThai, vaiTro, thangNam, keyword, sort) -->
+    <!-- PAGINATION FRAGMENT (Preserves trangThai, vaiTro, thangNam, tang, keyword, sort) -->
     <nav th:fragment="pagination(pageData, baseUrl, keyword, trangThai, sort)" th:if="${pageData != null and pageData.totalPages > 1}"
          th:with="tn=${param.thangNam != null ? param.thangNam[0] : null},
-                  vt=${param.vaiTro != null ? param.vaiTro[0] : null}"
+                  vt=${param.vaiTro != null ? param.vaiTro[0] : null},
+                  tg=${param.tang != null ? param.tang[0] : null}"
          class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
         <div class="text-muted small">
             Hiển thị <span class="fw-bold text-dark font-mono" th:text="${pageData.numberOfElements}">10</span> /
@@ -1182,12 +1183,12 @@
         </div>
         <ul class="pagination pagination-sm mb-0">
             <li class="page-item" th:classappend="${pageData.first} ? 'disabled' : ''">
-                <a class="page-link rounded-start-2" th:href="@{${baseUrl}(page=0, size=${pageData.size}, keyword=${keyword}, trangThai=${trangThai}, vaiTro=${vt}, thangNam=${tn}, sort=${sort})}">
+                <a class="page-link rounded-start-2" th:href="@{${baseUrl}(page=0, size=${pageData.size}, keyword=${keyword}, trangThai=${trangThai}, vaiTro=${vt}, thangNam=${tn}, tang=${tg}, sort=${sort})}">
                     <i class="fa-solid fa-angles-left"></i>
                 </a>
             </li>
             <li class="page-item" th:classappend="${pageData.first} ? 'disabled' : ''">
-                <a class="page-link" th:href="@{${baseUrl}(page=${pageData.number - 1}, size=${pageData.size}, keyword=${keyword}, trangThai=${trangThai}, vaiTro=${vt}, thangNam=${tn}, sort=${sort})}">
+                <a class="page-link" th:href="@{${baseUrl}(page=${pageData.number - 1}, size=${pageData.size}, keyword=${keyword}, trangThai=${trangThai}, vaiTro=${vt}, thangNam=${tn}, tang=${tg}, sort=${sort})}">
                     <i class="fa-solid fa-angle-left"></i>
                 </a>
             </li>
@@ -1196,16 +1197,16 @@
                 th:if="${i >= pageData.number - 2 and i <= pageData.number + 2}"
                 class="page-item" th:classappend="${i == pageData.number} ? 'active' : ''">
                 <a class="page-link font-mono" th:text="${i + 1}"
-                   th:href="@{${baseUrl}(page=${i}, size=${pageData.size}, keyword=${keyword}, trangThai=${trangThai}, vaiTro=${vt}, thangNam=${tn}, sort=${sort})}">1</a>
+                   th:href="@{${baseUrl}(page=${i}, size=${pageData.size}, keyword=${keyword}, trangThai=${trangThai}, vaiTro=${vt}, thangNam=${tn}, tang=${tg}, sort=${sort})}">1</a>
             </li>
 
             <li class="page-item" th:classappend="${pageData.last} ? 'disabled' : ''">
-                <a class="page-link" th:href="@{${baseUrl}(page=${pageData.number + 1}, size=${pageData.size}, keyword=${keyword}, trangThai=${trangThai}, vaiTro=${vt}, thangNam=${tn}, sort=${sort})}">
+                <a class="page-link" th:href="@{${baseUrl}(page=${pageData.number + 1}, size=${pageData.size}, keyword=${keyword}, trangThai=${trangThai}, vaiTro=${vt}, thangNam=${tn}, tang=${tg}, sort=${sort})}">
                     <i class="fa-solid fa-angle-right"></i>
                 </a>
             </li>
             <li class="page-item" th:classappend="${pageData.last} ? 'disabled' : ''">
-                <a class="page-link rounded-end-2" th:href="@{${baseUrl}(page=${pageData.totalPages - 1}, size=${pageData.size}, keyword=${keyword}, trangThai=${trangThai}, vaiTro=${vt}, thangNam=${tn}, sort=${sort})}">
+                <a class="page-link rounded-end-2" th:href="@{${baseUrl}(page=${pageData.totalPages - 1}, size=${pageData.size}, keyword=${keyword}, trangThai=${trangThai}, vaiTro=${vt}, thangNam=${tn}, tang=${tg}, sort=${sort})}">
                     <i class="fa-solid fa-angles-right"></i>
                 </a>
             </li>

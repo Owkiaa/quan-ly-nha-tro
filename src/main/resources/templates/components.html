@@ -41,10 +41,11 @@
              size=${param.size != null ? param.size[0] : ''},
              tt=${param.trangThai != null ? param.trangThai[0] : ''},
              tn=${param.thangNam != null ? param.thangNam[0] : null},
-             vt=${param.vaiTro != null ? param.vaiTro[0] : null}"
+             vt=${param.vaiTro != null ? param.vaiTro[0] : null},
+             tg=${param.tang != null ? param.tang[0] : null}"
     th:attr="aria-sort=${isCur ? (isAsc ? 'ascending' : 'descending') : 'none'}">
     <a class="sort-link"
-       th:href="@{${baseUrl}(sort=${field + ',' + (isAsc ? 'desc' : 'asc')}, keyword=${kw}, size=${size}, trangThai=${tt}, thangNam=${tn}, vaiTro=${vt})}">
+       th:href="@{${baseUrl}(sort=${field + ',' + (isAsc ? 'desc' : 'asc')}, keyword=${kw}, size=${size}, trangThai=${tt}, thangNam=${tn}, vaiTro=${vt}, tang=${tg})}">
         <span th:text="${label}">Cột</span>
         <i class="fa-solid"
            th:classappend="${isCur ? (isAsc ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort sort-idle'}"></i>

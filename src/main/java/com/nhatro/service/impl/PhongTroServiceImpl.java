@@ -21,7 +21,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 
 @Service
@@ -46,7 +53,66 @@ public class PhongTroServiceImpl implements PhongTroService {
     @Override
     @Transactional(readOnly = true)
     public Page<PhongTro> search(String keyword, String trangThai, Pageable pageable) {
+        return search(keyword, trangThai, null, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<PhongTro> search(String keyword, String trangThai, Integer tang, Pageable pageable) {
+        if (tang != null && tang >= 1 && tang <= 9) {
+            return phongTroRepository.searchByFilter(keyword, trangThai, "P" + tang + "__", pageable);
+        }
         return phongTroRepository.search(keyword, trangThai, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Integer, Integer> getNextSttByFloor() {
+        List<String> allCodes = phongTroRepository.findAllMaPhong();
+        Map<Integer, Set<Integer>> usedByFloor = new HashMap<>();
+        if (allCodes != null) {
+            for (String code : allCodes) {
+                Integer tang = PhongTro.parseTang(code);
+                Integer stt = PhongTro.parseSttPhong(code);
+                if (tang != null && stt != null) {
+                    usedByFloor.computeIfAbsent(tang, k -> new HashSet<>()).add(stt);
+                }
+            }
+        }
+        Map<Integer, Integer> nextByFloor = new LinkedHashMap<>();
+        for (int floor = 1; floor <= 9; floor++) {
+            Set<Integer> used = usedByFloor.get(floor);
+            if (used == null || used.isEmpty()) {
+                nextByFloor.put(floor, 1);
+            } else {
+                int max = used.stream().mapToInt(Integer::intValue).max().orElse(0);
+                int candidate = max + 1;
+                if (candidate > 99) {
+                    candidate = 1;
+                    while (candidate <= 99 && used.contains(candidate)) {
+                        candidate++;
+                    }
+                }
+                nextByFloor.put(floor, Math.min(candidate, 99));
+            }
+        }
+        return nextByFloor;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Integer> getAvailableFloors() {
+        List<String> allCodes = phongTroRepository.findAllMaPhong();
+        Set<Integer> floors = new TreeSet<>();
+        if (allCodes != null) {
+            for (String code : allCodes) {
+                Integer tang = PhongTro.parseTang(code);
+                if (tang != null) {
+                    floors.add(tang);
+                }
+            }
+        }
+        return new ArrayList<>(floors);
     }
 
     @Override
@@ -78,6 +144,7 @@ public class PhongTroServiceImpl implements PhongTroService {
             throw new BusinessException("Mã phòng '" + maPhong + "' đã tồn tại trong hệ thống");
         }
         phongTro.setMaPhong(maPhong);
+        phongTro.setTenPhong(phongTro.getTenPhong().trim());
 
         if (phongTro.getTrangThai() == null || phongTro.getTrangThai().trim().isEmpty()) {
             phongTro.setTrangThai("TRONG");

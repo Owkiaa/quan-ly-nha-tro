@@ -31,22 +31,73 @@
                               novalidate>
 
                             <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label for="maPhong" class="form-label">Mã phòng <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control font-mono" id="maPhong" th:field="*{maPhong}"
-                                           th:classappend="${#fields.hasErrors('maPhong')} ? 'is-invalid'"
-                                           placeholder="Ví dụ: P101, P201..." required>
-                                    <div th:replace="~{components :: fieldError('maPhong')}"></div>
-                                    <div class="form-text">Mã định danh duy nhất của phòng trong hệ thống.</div>
-                                </div>
+                                <!-- Chọn Tầng + STT Phòng -> tự động ghép Mã phòng (P<tầng><stt>) -->
+                                <th:block th:if="${!isEdit or selectedTang != null or selectedSttPhong != null}">
+                                    <input type="hidden" id="maPhong" th:field="*{maPhong}">
 
-                                <div class="col-md-6">
-                                    <label for="tenPhong" class="form-label">Tên phòng <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control" id="tenPhong" th:field="*{tenPhong}"
-                                           th:classappend="${#fields.hasErrors('tenPhong')} ? 'is-invalid'"
-                                           placeholder="Ví dụ: Phòng 101" required>
-                                    <div th:replace="~{components :: fieldError('tenPhong')}"></div>
-                                </div>
+                                    <div class="col-md-4">
+                                        <label for="tang" class="form-label">Chọn tầng <span class="text-danger">*</span></label>
+                                        <select class="form-select" id="tang" name="tang"
+                                                th:classappend="${#fields.hasErrors('maPhong')} ? 'is-invalid'" required>
+                                            <option th:each="f : ${floors}"
+                                                    th:value="${f}"
+                                                    th:selected="${selectedTang != null and selectedTang == f}"
+                                                    th:text="'Tầng ' + ${f}">Tầng 1</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label for="sttPhong" class="form-label">STT phòng <span class="text-danger">*</span></label>
+                                        <div class="input-group">
+                                            <input type="number" class="form-control font-mono" id="sttPhong" name="sttPhong"
+                                                   min="1" max="99" step="1"
+                                                   th:value="${selectedSttPhong != null and selectedSttPhong > 0 ? #numbers.formatInteger(selectedSttPhong, 2) : selectedSttPhong}"
+                                                   th:classappend="${#fields.hasErrors('maPhong')} ? 'is-invalid'"
+                                                   placeholder="01 - 99" required>
+                                            <span class="input-group-text bg-primary-subtle text-primary fw-bold font-mono"
+                                                  id="maPhongPreview"
+                                                  th:text="${phongTro.maPhong != null and !phongTro.maPhong.isEmpty() ? phongTro.maPhong : 'P101'}"
+                                                  title="Mã phòng tự động tạo">P101</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label for="tenPhong" class="form-label">Tên phòng <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="tenPhong" th:field="*{tenPhong}"
+                                               th:classappend="${#fields.hasErrors('tenPhong')} ? 'is-invalid'"
+                                               placeholder="Ví dụ: Phòng 101" required>
+                                        <div th:replace="~{components :: fieldError('tenPhong')}"></div>
+                                    </div>
+
+                                    <div class="col-12 mt-1">
+                                        <div th:replace="~{components :: fieldError('maPhong')}"></div>
+                                        <div class="form-text mt-0">
+                                            <i class="fa-solid fa-wand-magic-sparkles text-primary me-1"></i>
+                                            Mã phòng tự động ghép theo chuẩn <code class="font-mono">P[Tầng][STT]</code>
+                                            (VD: chọn <strong>Tầng 1</strong> + STT <strong>06</strong> &rarr; <strong class="font-mono text-primary" id="maPhongHint">P106</strong>).
+                                        </div>
+                                    </div>
+                                </th:block>
+
+                                <!-- Fallback an toàn nếu sửa phòng có mã cũ không theo chuẩn P[1-9][00-99] -->
+                                <th:block th:if="${isEdit and selectedTang == null and selectedSttPhong == null}">
+                                    <div class="col-md-6">
+                                        <label for="maPhong" class="form-label">Mã phòng <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control font-mono" id="maPhong" th:field="*{maPhong}"
+                                               th:classappend="${#fields.hasErrors('maPhong')} ? 'is-invalid'"
+                                               placeholder="Ví dụ: P101, P201..." required>
+                                        <div th:replace="~{components :: fieldError('maPhong')}"></div>
+                                        <div class="form-text">Mã định danh duy nhất của phòng trong hệ thống.</div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label for="tenPhong" class="form-label">Tên phòng <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="tenPhong" th:field="*{tenPhong}"
+                                               th:classappend="${#fields.hasErrors('tenPhong')} ? 'is-invalid'"
+                                               placeholder="Ví dụ: Phòng 101" required>
+                                        <div th:replace="~{components :: fieldError('tenPhong')}"></div>
+                                    </div>
+                                </th:block>
 
                                 <div class="col-md-4">
                                     <label for="loaiPhong" class="form-label">Loại phòng</label>
@@ -160,7 +211,10 @@
     <footer th:replace="~{layout/fragments :: footer}"></footer>
 
     <th:block th:replace="~{layout/fragments :: scripts}"></th:block>
-    <script>
+    <script th:inline="javascript">
+        const isEditMode = /*[[${isEdit}]]*/ false;
+        const nextSttByFloor = /*[[${nextSttByFloor}]]*/ {};
+
         const imageFileInput = document.getElementById('imageFile');
         const imagePreview = document.getElementById('imagePreview');
         if (imageFileInput && imagePreview) {
@@ -175,6 +229,73 @@
                 }
             });
         }
+
+        // Tự động ghép Mã phòng (P<tầng><stt>) & gợi ý Tên phòng khi chọn Tầng + STT
+        (function () {
+            const tangEl = document.getElementById('tang');
+            const sttEl = document.getElementById('sttPhong');
+            const maPhongEl = document.getElementById('maPhong');
+            const previewEl = document.getElementById('maPhongPreview');
+            const hintEl = document.getElementById('maPhongHint');
+            const tenPhongEl = document.getElementById('tenPhong');
+            if (!tangEl || !sttEl || !maPhongEl) return;
+
+            let userEditedStt = isEditMode;
+            const autoNameRegex = /^Phòng\s+\d{3}$/;
+            let userEditedName = tenPhongEl && tenPhongEl.value.trim() !== '' && !autoNameRegex.test(tenPhongEl.value.trim());
+
+            function pad2(n) {
+                return String(n).padStart(2, '0');
+            }
+
+            function syncCode(allowAutoName) {
+                const t = parseInt(tangEl.value, 10);
+                const s = parseInt(sttEl.value, 10);
+                if (t >= 1 && t <= 9 && s >= 1 && s <= 99) {
+                    const suffix = String(t) + pad2(s);
+                    const code = 'P' + suffix;
+                    maPhongEl.value = code;
+                    if (previewEl) previewEl.textContent = code;
+                    if (hintEl) hintEl.textContent = code;
+                    if (allowAutoName && tenPhongEl && !userEditedName) {
+                        tenPhongEl.value = 'Phòng ' + suffix;
+                    }
+                } else {
+                    maPhongEl.value = '';
+                    if (previewEl) previewEl.textContent = 'P---';
+                }
+            }
+
+            tangEl.addEventListener('change', function () {
+                if (!isEditMode && !userEditedStt) {
+                    const suggested = nextSttByFloor[tangEl.value] || nextSttByFloor[parseInt(tangEl.value, 10)] || 1;
+                    sttEl.value = pad2(suggested);
+                }
+                syncCode(true);
+            });
+
+            sttEl.addEventListener('input', function () {
+                userEditedStt = true;
+                syncCode(true);
+            });
+
+            sttEl.addEventListener('blur', function () {
+                const s = parseInt(sttEl.value, 10);
+                if (s >= 1 && s <= 99) {
+                    sttEl.value = pad2(s);
+                    syncCode(true);
+                }
+            });
+
+            if (tenPhongEl) {
+                tenPhongEl.addEventListener('input', function () {
+                    const val = tenPhongEl.value.trim();
+                    userEditedName = val !== '' && !autoNameRegex.test(val);
+                });
+            }
+
+            syncCode(false);
+        })();
     </script>
 </body>
 </html>

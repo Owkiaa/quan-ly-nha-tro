@@ -39,6 +39,18 @@ public interface PhongTroRepository extends JpaRepository<PhongTro, Integer> {
            "(:trangThai IS NULL OR :trangThai = '' OR p.trangThai = :trangThai)")
     Page<PhongTro> search(@Param("keyword") String keyword, @Param("trangThai") String trangThai, Pageable pageable);
 
+    @Query("SELECT p FROM PhongTro p WHERE " +
+           "(:keyword IS NULL OR :keyword = '' OR LOWER(p.maPhong) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(p.tenPhong) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
+           "(:trangThai IS NULL OR :trangThai = '' OR p.trangThai = :trangThai) AND " +
+           "(:tangPattern IS NULL OR :tangPattern = '' OR UPPER(p.maPhong) LIKE :tangPattern)")
+    Page<PhongTro> searchByFilter(@Param("keyword") String keyword,
+                                  @Param("trangThai") String trangThai,
+                                  @Param("tangPattern") String tangPattern,
+                                  Pageable pageable);
+
+    @Query("SELECT p.maPhong FROM PhongTro p ORDER BY p.maPhong ASC")
+    List<String> findAllMaPhong();
+
     // ---------------------------------------------------------------- Cổng Khách thuê (TV3)
 
     @Query("SELECT p FROM PhongTro p WHERE p.trangThai = 'TRONG' AND " +

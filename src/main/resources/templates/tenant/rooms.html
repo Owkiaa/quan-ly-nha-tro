@@ -34,9 +34,10 @@
                 <div class="col-md-2 col-sm-4">
                     <select class="form-select form-select-sm filter-client" id="filterLoaiPhong" name="loaiPhong">
                         <option value="">Tất cả loại phòng</option>
-                        <option value="Đơn" th:selected="${param.loaiPhong != null and param.loaiPhong[0] == 'Đơn'}">Phòng Đơn</option>
-                        <option value="Đôi" th:selected="${param.loaiPhong != null and param.loaiPhong[0] == 'Đôi'}">Phòng Đôi</option>
-                        <option value="VIP" th:selected="${param.loaiPhong != null and param.loaiPhong[0] == 'VIP'}">Phòng VIP</option>
+                        <option th:each="lp : ${loaiPhongOptions}"
+                                th:value="${lp}"
+                                th:selected="${loaiPhong != null and loaiPhong == lp}"
+                                th:text="'Phòng ' + ${lp}">Phòng Đơn</option>
                     </select>
                 </div>
                 <div class="col-md-2 col-sm-4">
@@ -89,7 +90,10 @@
                     <div class="p-3 d-flex flex-column flex-grow-1">
                         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                             <div class="min-w-0">
-                                <div class="font-mono fw-bold text-primary small" th:text="${r.maPhong}">P101</div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="font-mono fw-bold text-primary small" th:text="${r.maPhong}">P101</span>
+                                    <span class="text-muted small" style="font-size: 0.72rem;" th:if="${r.tenTang != null}" th:text="${r.tenTang}">Tầng 1</span>
+                                </div>
                                 <h6 class="fw-bold text-dark mb-0 text-truncate" th:text="${r.tenPhong}">Phòng 101</h6>
                             </div>
                             <span class="area-badge-pill"

@@ -17,12 +17,15 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Controller
 @RequestMapping("/phong-tro")
 public class PhongTroController {
 
+    private static final List<Integer> FLOOR_OPTIONS = List.of(1, 2, 3, 4, 5, 6, 7, 8, 9);
     private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
             "id", "maPhong", "tenPhong", "loaiPhong", "dienTich", "giaThue", "trangThai"
     );
@@ -42,8 +45,9 @@ public class PhongTroController {
     @GetMapping
     public String listPhongTro(@RequestParam(value = "keyword", required = false) String keyword,
                                @RequestParam(value = "trangThai", required = false) String trangThai,
+                               @RequestParam(value = "tang", required = false) Integer tang,
                                @RequestParam(value = "page", defaultValue = "0") int page,
-                               @RequestParam(value = "size", defaultValue = "20") int size,
+                               @RequestParam(value = "size", defaultValue = "40") int size,
                                @RequestParam(value = "sort", defaultValue = "maPhong,asc") String sort,
                                Model model) {
         String[] sortParams = sort.split(",");
@@ -55,12 +59,15 @@ public class PhongTroController {
             sort = "maPhong,asc";
         }
 
-        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortField));
-        Page<PhongTro> pageData = phongTroService.search(keyword, trangThai, pageable);
+        Integer validTang = (tang != null && tang >= 1 && tang <= 9) ? tang : null;
+        Pageable pageable = PageRequest.of(Math.max(page, 0), size > 0 ? size : 40, Sort.by(direction, sortField));
+        Page<PhongTro> pageData = phongTroService.search(keyword, trangThai, validTang, pageable);
 
         model.addAttribute("pageData", pageData);
         model.addAttribute("keyword", keyword);
         model.addAttribute("trangThai", trangThai);
+        model.addAttribute("tang", validTang);
+        model.addAttribute("availableFloors", phongTroService.getAvailableFloors());
         model.addAttribute("sort", sort);
 
         // Thống kê nhanh
@@ -75,23 +82,33 @@ public class PhongTroController {
 
     @GetMapping("/them")
     public String showAddForm(Model model) {
+        Map<Integer, Integer> nextSttByFloor = phongTroService.getNextSttByFloor();
+        int defaultTang = 1;
+        int defaultStt = nextSttByFloor.getOrDefault(defaultTang, 1);
+
         PhongTro phongTro = new PhongTro();
+        phongTro.setMaPhong(PhongTro.buildMaPhong(defaultTang, defaultStt));
+        phongTro.setTenPhong(String.format("Phòng %d%02d", defaultTang, defaultStt));
         phongTro.setTrangThai("TRONG");
         phongTro.setLoaiPhong("Đơn");
+
         model.addAttribute("phongTro", phongTro);
-        model.addAttribute("isEdit", false);
+        populateFormModel(model, false, defaultTang, defaultStt, nextSttByFloor);
         return "phong-tro/form";
     }
 
     @PostMapping("/them")
     public String handleAdd(@ModelAttribute("phongTro") PhongTro phongTro,
                             BindingResult bindingResult,
+                            @RequestParam(value = "tang", required = false) Integer tang,
+                            @RequestParam(value = "sttPhong", required = false) Integer sttPhong,
                             @RequestParam(value = "imageFile", required = false) MultipartFile imageFile,
                             RedirectAttributes redirectAttributes,
                             Model model) {
+        resolveMaPhongFromFloorAndStt(phongTro, tang, sttPhong, bindingResult);
         validatePhongTro(phongTro, bindingResult);
         if (bindingResult.hasErrors()) {
-            model.addAttribute("isEdit", false);
+            populateFormModel(model, false, tang, sttPhong, phongTroService.getNextSttByFloor());
             return "phong-tro/form";
         }
         try {
@@ -103,7 +120,7 @@ public class PhongTroController {
                 bindingResult.rejectValue("maPhong", "duplicate", ex.getMessage());
             }
             model.addAttribute("errorMessage", ex.getMessage());
-            model.addAttribute("isEdit", false);
+            populateFormModel(model, false, tang, sttPhong, phongTroService.getNextSttByFloor());
             return "phong-tro/form";
         }
     }
@@ -112,7 +129,7 @@ public class PhongTroController {
     public String showEditForm(@PathVariable("id") Integer id, Model model) {
         PhongTro phongTro = phongTroService.getById(id);
         model.addAttribute("phongTro", phongTro);
-        model.addAttribute("isEdit", true);
+        populateFormModel(model, true, phongTro.getTang(), phongTro.getSoThuTuPhong(), phongTroService.getNextSttByFloor());
         return "phong-tro/form";
     }
 
@@ -120,13 +137,16 @@ public class PhongTroController {
     public String handleEdit(@PathVariable("id") Integer id,
                              @ModelAttribute("phongTro") PhongTro phongTro,
                              BindingResult bindingResult,
+                             @RequestParam(value = "tang", required = false) Integer tang,
+                             @RequestParam(value = "sttPhong", required = false) Integer sttPhong,
                              @RequestParam(value = "imageFile", required = false) MultipartFile imageFile,
                              RedirectAttributes redirectAttributes,
                              Model model) {
+        resolveMaPhongFromFloorAndStt(phongTro, tang, sttPhong, bindingResult);
         validatePhongTro(phongTro, bindingResult);
         if (bindingResult.hasErrors()) {
             phongTro.setId(id);
-            model.addAttribute("isEdit", true);
+            populateFormModel(model, true, tang, sttPhong, phongTroService.getNextSttByFloor());
             return "phong-tro/form";
         }
         try {
@@ -139,8 +159,36 @@ public class PhongTroController {
                 bindingResult.rejectValue("maPhong", "duplicate", ex.getMessage());
             }
             model.addAttribute("errorMessage", ex.getMessage());
-            model.addAttribute("isEdit", true);
+            populateFormModel(model, true, tang, sttPhong, phongTroService.getNextSttByFloor());
             return "phong-tro/form";
+        }
+    }
+
+    private void populateFormModel(Model model, boolean isEdit, Integer selectedTang, Integer selectedSttPhong,
+                                   Map<Integer, Integer> nextSttByFloor) {
+        model.addAttribute("isEdit", isEdit);
+        model.addAttribute("floors", FLOOR_OPTIONS);
+        model.addAttribute("selectedTang", selectedTang);
+        model.addAttribute("selectedSttPhong", selectedSttPhong);
+        model.addAttribute("nextSttByFloor", nextSttByFloor);
+    }
+
+    private void resolveMaPhongFromFloorAndStt(PhongTro phongTro, Integer tang, Integer sttPhong, BindingResult bindingResult) {
+        if (tang == null && sttPhong == null) {
+            return;
+        }
+        if (tang == null || tang < 1 || tang > 9) {
+            bindingResult.rejectValue("maPhong", "invalidFloor", "Vui lòng chọn tầng hợp lệ (Tầng 1 - Tầng 9).");
+            return;
+        }
+        if (sttPhong == null || sttPhong < 1 || sttPhong > 99) {
+            bindingResult.rejectValue("maPhong", "invalidStt", "Số thứ tự phòng phải từ 01 đến 99.");
+            return;
+        }
+        String maPhong = PhongTro.buildMaPhong(tang, sttPhong);
+        phongTro.setMaPhong(maPhong);
+        if (phongTro.getTenPhong() == null || phongTro.getTenPhong().trim().isEmpty()) {
+            phongTro.setTenPhong(String.format("Phòng %d%02d", tang, sttPhong));
         }
     }
 

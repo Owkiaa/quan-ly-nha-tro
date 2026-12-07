@@ -313,31 +313,31 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <!-- Filter Chips -->
             <div class="d-flex flex-wrap gap-1">
-                <a th:href="@{/phong-tro(keyword=${keyword}, sort=${sort})}"
+                <a th:href="@{/phong-tro(keyword=${keyword}, tang=${tang}, sort=${sort})}"
                    th:classappend="${trangThai == null or trangThai == ''} ? 'active' : ''"
                    class="filter-chip-btn">
                     <i class="fa-solid fa-border-all"></i> Tất cả
                     <span class="badge-count" th:text="${totalRooms}">20</span>
                 </a>
-                <a th:href="@{/phong-tro(trangThai='TRONG', keyword=${keyword}, sort=${sort})}"
+                <a th:href="@{/phong-tro(trangThai='TRONG', keyword=${keyword}, tang=${tang}, sort=${sort})}"
                    th:classappend="${trangThai == 'TRONG'} ? 'active' : ''"
                    class="filter-chip-btn">
                     <span class="legend-dot" style="background: var(--color-trong);"></span> Trống
                     <span class="badge-count" th:text="${countTrong}">4</span>
                 </a>
-                <a th:href="@{/phong-tro(trangThai='DA_THUE', keyword=${keyword}, sort=${sort})}"
+                <a th:href="@{/phong-tro(trangThai='DA_THUE', keyword=${keyword}, tang=${tang}, sort=${sort})}"
                    th:classappend="${trangThai == 'DA_THUE'} ? 'active' : ''"
                    class="filter-chip-btn">
                     <span class="legend-dot" style="background: var(--color-dathue);"></span> Đang thuê
                     <span class="badge-count" th:text="${countDaThue}">11</span>
                 </a>
-                <a th:href="@{/phong-tro(trangThai='DA_DAT', keyword=${keyword}, sort=${sort})}"
+                <a th:href="@{/phong-tro(trangThai='DA_DAT', keyword=${keyword}, tang=${tang}, sort=${sort})}"
                    th:classappend="${trangThai == 'DA_DAT'} ? 'active' : ''"
                    class="filter-chip-btn">
                     <span class="legend-dot" style="background: var(--color-dadat);"></span> Giữ chỗ
                     <span class="badge-count" th:text="${countDaDat}">3</span>
                 </a>
-                <a th:href="@{/phong-tro(trangThai='BAO_TRI', keyword=${keyword}, sort=${sort})}"
+                <a th:href="@{/phong-tro(trangThai='BAO_TRI', keyword=${keyword}, tang=${tang}, sort=${sort})}"
                    th:classappend="${trangThai == 'BAO_TRI'} ? 'active' : ''"
                    class="filter-chip-btn">
                     <span class="legend-dot" style="background: var(--color-baotri);"></span> Bảo trì
@@ -345,10 +345,18 @@
                 </a>
             </div>
 
-            <!-- Tìm kiếm -->
-            <form th:action="@{/phong-tro}" method="GET" class="d-flex align-items-center gap-2">
+            <!-- Lọc tầng & Tìm kiếm -->
+            <form th:action="@{/phong-tro}" method="GET" class="d-flex flex-wrap align-items-center gap-2">
                 <input type="hidden" name="trangThai" th:if="${trangThai != null and trangThai != ''}" th:value="${trangThai}">
-                <div class="input-group input-group-sm" style="width: 240px;">
+                <input type="hidden" name="sort" th:if="${sort != null and sort != ''}" th:value="${sort}">
+                <select name="tang" class="form-select form-select-sm" style="width: 130px;" onchange="this.form.submit()" aria-label="Lọc theo tầng">
+                    <option value="">Tất cả tầng</option>
+                    <option th:each="f : ${availableFloors}"
+                            th:value="${f}"
+                            th:selected="${tang != null and tang == f}"
+                            th:text="'Tầng ' + ${f}">Tầng 1</option>
+                </select>
+                <div class="input-group input-group-sm" style="width: 220px;">
                     <span class="input-group-text bg-white text-muted border-end-0">
                         <i class="fa-solid fa-magnifying-glass"></i>
                     </span>
@@ -356,7 +364,7 @@
                            placeholder="Tìm mã hoặc tên phòng...">
                 </div>
                 <button type="submit" class="btn btn-primary btn-sm px-3">Tìm</button>
-                <a th:if="${(keyword != null and !keyword.isEmpty()) or (trangThai != null and !trangThai.isEmpty())}"
+                <a th:if="${(keyword != null and !keyword.isEmpty()) or (trangThai != null and !trangThai.isEmpty()) or tang != null}"
                    th:href="@{/phong-tro}" class="btn btn-outline-secondary btn-sm" title="Đặt lại bộ lọc">
                     <i class="fa-solid fa-arrow-rotate-left"></i>
                 </a>
@@ -405,8 +413,11 @@
                             </div>
                         </div>
 
-                        <!-- Tên phòng nhỏ -->
-                        <div class="text-muted small text-truncate" th:text="${phong.tenPhong}">Phòng 101</div>
+                        <!-- Tên phòng nhỏ & Tầng -->
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <div class="text-muted small text-truncate" th:text="${phong.tenPhong}">Phòng 101</div>
+                            <span class="text-muted small flex-shrink-0" style="font-size: 0.72rem;" th:if="${phong.tenTang != null}" th:text="${phong.tenTang}">Tầng 1</span>
+                        </div>
 
                         <!-- TIÊU ĐIỂM CHỦ ĐẠO: GIÁ TIỀN ĐỎ NỔI BẬT -->
                         <div class="room-red-price-tag">
@@ -504,6 +515,7 @@
                                               th:text="${phong.loaiPhong != null ? phong.loaiPhong : 'Đơn'}">Đơn</span>
                                         <span class="area-badge-pill"
                                               th:text="${phong.dienTich != null ? #numbers.formatDecimal(phong.dienTich, 1, 0) + 'm²' : '-'}">20m²</span>
+                                        <span class="area-badge-pill" th:if="${phong.tenTang != null}" th:text="${phong.tenTang}">Tầng 1</span>
                                     </div>
                                     <p class="text-muted small mb-3 text-truncate"
                                        th:text="${phong.moTa != null and !phong.moTa.isEmpty() ? phong.moTa : 'Phòng trọ đầy đủ tiện nghi cơ bản.'}">Mô tả</p>
@@ -575,6 +587,7 @@
                                     </td>
                                     <td>
                                         <a th:href="@{/phong-tro/chi-tiet/{id}(id=${phong.id})}" class="fw-bold text-dark font-mono text-decoration-none" th:text="${phong.maPhong}">P101</a>
+                                        <span class="text-muted small ms-1" th:if="${phong.tenTang != null}" th:text="'(' + ${phong.tenTang} + ')'">(Tầng 1)</span>
                                     </td>
                                     <td>
                                         <div class="fw-semibold text-dark" th:text="${phong.tenPhong}">Phòng 101</div>
