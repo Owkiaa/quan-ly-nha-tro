@@ -121,6 +121,7 @@ public class HoaDonService {
             throw new BusinessException("Hợp đồng " + hopDong.getMaHopDong() + " (Phòng " + tenPhong + ") đã có hóa đơn trong tháng " + thangNamChuan + "! Không thể lập trùng.");
         }
 
+        int nextSeq = (int) hoaDonRepository.countByThangNam(thangNamChuan) + 1;
         HoaDon hoaDon = createHoaDonEntity(
                 hopDong,
                 thangNamChuan,
@@ -132,6 +133,7 @@ public class HoaDonService {
                 dto.getDonGiaNuoc(),
                 dto.getTienPhong(),
                 dto.getTienDichVu(),
+                nextSeq,
                 null
         );
 
@@ -264,6 +266,7 @@ public class HoaDonService {
         Map<Integer, HoaDon> existingInMonthMap = buildExistingInMonthMap(thangNamChuan);
         Set<String> usedCodesInBatch = new HashSet<>();
         List<HoaDon> toSave = new ArrayList<>();
+        int nextSeq = existingInMonthMap.size() + 1;
 
         for (HoaDonBatchItemDTO item : selectedItems) {
             HopDong hopDong = hopDongMap.get(item.getHopDongId());
@@ -286,6 +289,7 @@ public class HoaDonService {
                     form.getDonGiaNuoc(),
                     item.getTienPhong(),
                     item.getTienDichVu(),
+                    nextSeq++,
                     usedCodesInBatch
             );
             toSave.add(hoaDon);
@@ -334,6 +338,7 @@ public class HoaDonService {
             BigDecimal donGiaNuocInput,
             BigDecimal tienPhongInput,
             BigDecimal tienDichVuInput,
+            int startingSeq,
             Set<String> usedCodesInBatch
     ) {
         if (!"HIEU_LUC".equals(hopDong.getTrangThai())) {
@@ -375,16 +380,15 @@ public class HoaDonService {
         BigDecimal tienNuoc = BigDecimal.valueOf(soNuoc).multiply(donGiaNuoc);
         BigDecimal tongTien = tienPhong.add(tienDien).add(tienNuoc).add(tienDichVu);
 
-        String cleanThang = thangNamChuan.replace("/", "");
-        String baseMaHoaDon = "HD-" + cleanThang + "-" + maPhong;
-        String maHoaDon = baseMaHoaDon;
-        if (hoaDonRepository.existsByMaHoaDon(maHoaDon) || (usedCodesInBatch != null && usedCodesInBatch.contains(maHoaDon))) {
-            long suffix = System.currentTimeMillis() % 10000;
-            maHoaDon = baseMaHoaDon + "-" + suffix;
-            int attempt = 1;
-            while (hoaDonRepository.existsByMaHoaDon(maHoaDon) || (usedCodesInBatch != null && usedCodesInBatch.contains(maHoaDon))) {
-                maHoaDon = baseMaHoaDon + "-" + suffix + "-" + attempt++;
-            }
+        String[] ymParts = thangNamChuan.split("/");
+        String yyyymm = (ymParts.length == 2)
+                ? ymParts[1].trim() + ymParts[0].trim()
+                : thangNamChuan.replace("/", "");
+        int seq = Math.max(1, startingSeq);
+        String maHoaDon = String.format("HDON-%s-%02d", yyyymm, seq);
+        while (hoaDonRepository.existsByMaHoaDon(maHoaDon) || (usedCodesInBatch != null && usedCodesInBatch.contains(maHoaDon))) {
+            seq++;
+            maHoaDon = String.format("HDON-%s-%02d", yyyymm, seq);
         }
         if (usedCodesInBatch != null) {
             usedCodesInBatch.add(maHoaDon);
